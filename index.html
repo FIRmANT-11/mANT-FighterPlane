@@ -1,0 +1,639 @@
+
+
+<!DOCTYPE html>
+
+<html lang="id">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>CLASS BATTLE - AIR SQUADRON</title>
+
+<style>
+
+body {
+
+  margin: 0;
+
+  background: #071426;
+
+  color: white;
+
+  font-family: Arial, sans-serif;
+
+  text-align: center;
+
+}
+
+.container {
+
+  max-width: 900px;
+
+  margin: auto;
+
+  padding: 20px;
+
+}
+
+h1 { color: #53e0e8; }
+
+.card {
+
+  background: #10243d;
+
+  padding: 20px;
+
+  border-radius: 15px;
+
+  margin: 15px 0;
+
+}
+
+input {
+
+  padding: 12px;
+
+  margin: 5px;
+
+  border-radius: 8px;
+
+  border: none;
+
+}
+
+button {
+
+  padding: 12px 18px;
+
+  margin: 5px;
+
+  border: none;
+
+  border-radius: 8px;
+
+  background: #53e0e8;
+
+  font-weight: bold;
+
+  cursor: pointer;
+
+}
+
+button:hover { background: #ffd166; }
+
+.planes {
+
+  display: flex;
+
+  justify-content: center;
+
+  gap: 10px;
+
+  flex-wrap: wrap;
+
+}
+
+.plane {
+
+  padding: 15px;
+
+  background: #173b5d;
+
+  border-radius: 10px;
+
+  cursor: pointer;
+
+  font-size: 30px;
+
+  border: 2px solid transparent;
+
+}
+
+.plane.selected { border-color: #ffd166; }
+
+#arena {
+
+  position: relative;
+
+  height: 280px;
+
+  overflow: hidden;
+
+  background: linear-gradient(#0a2947,#135071);
+
+  border: 2px solid #53e0e8;
+
+  border-radius: 15px;
+
+  margin-top: 15px;
+
+}
+
+#player {
+
+  position: absolute;
+
+  bottom: 20px;
+
+  left: 50%;
+
+  transform: translateX(-50%);
+
+  font-size: 45px;
+
+}
+
+.target {
+
+  position: absolute;
+
+  font-size: 28px;
+
+  cursor: pointer;
+
+}
+
+.question {
+
+  background: #173b5d;
+
+  padding: 15px;
+
+  border-radius: 12px;
+
+  margin-top: 15px;
+
+}
+
+#leaderboard {
+
+  width: 100%;
+
+  border-collapse: collapse;
+
+}
+
+#leaderboard td, #leaderboard th {
+
+  border-bottom: 1px solid #456;
+
+  padding: 10px;
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>✈ CLASS BATTLE</h1>
+
+<p>AIR SQUADRON - GAME PEMBELAJARAN</p>
+
+<div class="card" id="setup">
+
+<h2>IDENTITAS PILOT</h2>
+
+<input id="nama" placeholder="Nama Siswa">
+
+<input id="kelas" placeholder="Kelas" value="XI TKR 1">
+
+<h3>PILIH PESAWAT</h3>
+
+<div class="planes">
+
+<div class="plane selected" onclick="pilih(this,'🛩️')">🛩️<br>Falcon</div>
+
+<div class="plane" onclick="pilih(this,'✈️')">✈️<br>Comet</div>
+
+<div class="plane" onclick="pilih(this,'🚀')">🚀<br>Nova</div>
+
+<div class="plane" onclick="pilih(this,'🛸')">🛸<br>Orbit</div>
+
+</div>
+
+<br>
+
+<button onclick="mulai()">MULAI MISI</button>
+
+</div>
+
+<div class="card" id="game" style="display:none">
+
+<h2>ARENA PERTANDINGAN</h2>
+
+<p>
+
+Poin: <b id="score">0</b> |
+
+Target: <b id="hits">0</b> |
+
+Benar: <b id="benar">0</b>
+
+</p>
+
+<div id="arena">
+
+<div id="player">🛩️</div>
+
+</div>
+
+<button onclick="buatTarget()">MUNCULKAN TARGET</button>
+
+<div class="question">
+
+<h3 id="soal">Pertanyaan akan muncul di sini</h3>
+
+<div id="jawaban"></div>
+
+</div>
+
+<br>
+
+<button onclick="selesai()">SELESAI MISI</button>
+
+</div>
+
+<div class="card">
+
+<h2>🏆 PAPAN PERINGKAT</h2>
+
+<table id="leaderboard">
+
+<tr>
+
+<th>Nama</th>
+
+<th>Kelas</th>
+
+<th>Poin</th>
+
+<th>Nilai</th>
+
+</tr>
+
+</table>
+
+<button onclick="ekspor()">EKSPOR HASIL CSV</button>
+
+</div>
+
+</div>
+
+<script>
+
+let pesawat = "🛩️";
+
+let nama = "";
+
+let kelas = "";
+
+let score = 0;
+
+let hits = 0;
+
+let benar = 0;
+
+let total = 0;
+
+let indeksSoal = 0;
+
+const soal = [
+
+{
+
+q:"Komponen yang menyimpan energi listrik kendaraan adalah?",
+
+a:["Aki","Radiator","Kampas rem","Filter udara"],
+
+c:0
+
+},
+
+{
+
+q:"Alat untuk mengukur tegangan listrik adalah?",
+
+a:["Jangka sorong","Voltmeter","Kunci momen","Feeler gauge"],
+
+c:1
+
+},
+
+{
+
+q:"Apa fungsi utama sistem pendingin mesin?",
+
+a:["Menaikkan tekanan ban","Menjaga suhu mesin","Mengisi bahan bakar","Mengatur roda"],
+
+c:1
+
+},
+
+{
+
+q:"Apa tindakan awal sebelum bekerja di bengkel?",
+
+a:["Langsung membongkar","Mengabaikan APD","Memahami prosedur K3","Menyalakan semua alat"],
+
+c:2
+
+},
+
+{
+
+q:"Komponen yang menyaring udara masuk mesin adalah?",
+
+a:["Filter udara","Alternator","Kopling","Kaliper"],
+
+c:0
+
+}
+
+];
+
+function pilih(el,p) {
+
+  document.querySelectorAll(".plane").forEach(x=>{
+
+    x.classList.remove("selected");
+
+  });
+
+  el.classList.add("selected");
+
+  pesawat=p;
+
+}
+
+function mulai() {
+
+  nama=document.getElementById("nama").value.trim();
+
+  kelas=document.getElementById("kelas").value.trim();
+
+  if(!nama) {
+
+    alert("Masukkan nama Siswa!");
+
+    return;
+
+  }
+
+  score=0;
+
+  hits=0;
+
+  benar=0;
+
+  total=0;
+
+  indeksSoal=0;
+
+  document.getElementById("setup").style.display="none";
+
+  document.getElementById("game").style.display="block";
+
+  document.getElementById("player").innerText=pesawat;
+
+  update();
+
+  tampilSoal();
+
+}
+
+function update() {
+
+  document.getElementById("score").innerText=score;
+
+  document.getElementById("hits").innerText=hits;
+
+  document.getElementById("benar").innerText=benar;
+
+}
+
+function buatTarget() {
+
+  let target=document.createElement("div");
+
+  target.className="target";
+
+  target.innerText="✨";
+
+  target.style.left=Math.random()*85+"%";
+
+  target.style.top=Math.random()*70+"%";
+
+  document.getElementById("arena").appendChild(target);
+
+  target.onclick=function() {
+
+    score+=10;
+
+    hits++;
+
+    target.remove();
+
+    update();
+
+  };
+
+  setTimeout(()=>target.remove(),4000);
+
+}
+
+function tampilSoal() {
+
+  let s=soal[indeksSoal % soal.length];
+
+  indeksSoal++;
+
+  document.getElementById("soal").innerText=s.q;
+
+  let area=document.getElementById("jawaban");
+
+  area.innerHTML="";
+
+  s.a.forEach((jawaban,i)=>{
+
+    let btn=document.createElement("button");
+
+    btn.innerText=jawaban;
+
+    btn.onclick=function() {
+
+      total++;
+
+      if(i===s.c) {
+
+        benar++;
+
+        score+=100;
+
+        alert("BENAR! +100 POIN");
+
+      } else {
+
+        alert("Jawaban belum tepat!");
+
+      }
+
+      update();
+
+      tampilSoal();
+
+    };
+
+    area.appendChild(btn);
+
+  });
+
+}
+
+function selesai() {
+
+  let nilai=total===0 ? 0 : Math.round(benar/total*100);
+
+  let data=JSON.parse(
+
+    localStorage.getItem("hasilGame") || "[]"
+
+  );
+
+  data.push({
+
+    nama:nama,
+
+    kelas:kelas,
+
+    score:score,
+
+    nilai:nilai,
+
+    benar:benar,
+
+    total:total
+
+  });
+
+  localStorage.setItem("hasilGame",JSON.stringify(data));
+
+  renderRanking();
+
+  document.getElementById("game").style.display="none";
+
+  document.getElementById("setup").style.display="block";
+
+  alert("Misi selesai! Nilai akademik: "+nilai);
+
+}
+
+function renderRanking() {
+
+  let data=JSON.parse(
+
+    localStorage.getItem("hasilGame") || "[]"
+
+  );
+
+  data.sort((a,b)=>b.nilai-a.nilai || b.score-a.score);
+
+  let tabel=document.getElementById("leaderboard");
+
+  tabel.innerHTML=`
+
+  <tr>
+
+  <th>Nama</th>
+
+  <th>Kelas</th>
+
+  <th>Poin</th>
+
+  <th>Nilai</th>
+
+  </tr>`;
+
+  data.forEach(x=>{
+
+    tabel.innerHTML+=`
+
+    <tr>
+
+    <td>${aman(x.nama)}</td>
+
+    <td>${aman(x.kelas)}</td>
+
+    <td>${x.score}</td>
+
+    <td>${x.nilai}</td>
+
+    </tr>`;
+
+  });
+
+}
+
+function aman(teks) {
+
+  return String(teks).replace(/[&<>"']/g,
+
+    c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
+
+    '"':"&quot;","'":"&#39;"}[c]));
+
+}
+
+function ekspor() {
+
+  let data=JSON.parse(
+
+    localStorage.getItem("hasilGame") || "[]"
+
+  );
+
+  if(!data.length) {
+
+    alert("Belum ada hasil.");
+
+    return;
+
+  }
+
+  let csv="Nama,Kelas,Poin,Nilai,Benar,Total Soal\n";
+
+  data.forEach(x=>{
+
+    csv+=`"${x.nama}","${x.kelas}",${x.score},${x.nilai},${x.benar},${x.total}\n`;
+
+  });
+
+  let file=new Blob(["\ufeff"+csv],{
+
+    type:"text/csv;charset=utf-8"
+
+  });
+
+  let link=document.createElement("a");
+
+  link.href=URL.createObjectURL(file);
+
+  link.download="hasil-class-battle.csv";
+
+  link.click();
+
+}
+
+renderRanking();
+
+</script>
+
+</body>
+
+</html>
